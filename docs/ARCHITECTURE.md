@@ -1,0 +1,67 @@
+# Architecture
+
+MacroBox is a small Swift package with no third-party dependencies. It is a thin, opinionated layer over Apple's **Virtualization.framework**.
+
+```
+Sources/
+  MacroBoxCore/          library used by both front ends
+    Paths.swift          ~/Library/Application Support/MacroBox, ~/MacroBox Shared
+    VMConfig.swift       user settings (Codable → config.json) + validation + errors
+    VMBundle.swift       on-disk layout of one VM
+    VMFactory.swift      VMConfig + bundle → VZVirtualMachineConfiguration
+    VMInstaller.swift    restore-image checks, download, VZMacOSInstaller
+    VMRunner.swift       start / requestStop / stop, state as @Published
+    SleepAssertion.swift IOPMAssertion so the Mac doesn't idle-sleep mid-run
+    UTMImporter.swift    adopt an existing UTM (Apple backend) VM by cloning it
+  macrobox/              CLI
+  MacroBoxApp/           SwiftUI MenuBarExtra app + VZVirtualMachineView window
+scripts/build-app.sh     builds, bundles and ad-hoc signs with the entitlement
+```
+
+## The VM bundle
+
+```
+~/Library/Application Support/MacroBox/VMs/<name>.vm/
+  config.json         VMConfig
+  Disk.img            sparse raw image (64 GB logical, ~20–30 GB used)
+  AuxiliaryStorage    created by VZMacAuxiliaryStorage at install time
+  HardwareModel       VZMacHardwareModel.dataRepresentation
+  MachineIdentifier   VZMacMachineIdentifier.dataRepresentation
+  .installed          marker written after a successful install
+```
+
+`HardwareModel`, `MachineIdentifier` and `AuxiliaryStorage` together are the virtual Mac's identity. If they change, the guest won't boot. That is why the UTM importer copies all three.
+
+## Device configuration (VMFactory)
+
+| Device | Choice | Reason |
+|---|---|---|
+| Graphics | `VZMacGraphicsDeviceConfiguration`, one display 1920×1080 @ 80 ppi | Low ppi makes macOS treat it as non-Retina. Macro tools that read pixels need that. |
+| Keyboard / pointer | `VZMacKeyboardConfiguration` (14+) or USB keyboard; Mac trackpad + USB screen-coordinate pointer | The guest has its own HID devices. That is the whole point. |
+| Network | Virtio + NAT | Guest reaches the internet; host is reachable at 192.168.64.1 |
+| Storage | Virtio block on `Disk.img` | |
+| Sound | Virtio, output stream only | No microphone, so no mic prompt in the guest |
+| Sharing | VirtioFS with `macOSGuestAutomountTag` | `~/MacroBox Shared` mounts automatically as "My Shared Files" |
+| Misc | entropy, memory balloon | |
+
+## Install flow
+
+1. `VZMacOSRestoreImage.load(from:)` (local .ipsw) or `fetchLatestSupported` + download.
+2. Refuse images newer than the host. Virtualization can't install them, and the error otherwise is cryptic.
+3. `mostFeaturefulSupportedConfiguration` gives the hardware model and minimum CPU/RAM.
+4. Write identity files, create the aux storage and sparse disk, then run `VZMacOSInstaller` with KVO on `progress.fractionCompleted`.
+5. On failure the half-made bundle is deleted.
+
+## Run flow
+
+`VMRunner` is `@MainActor` (Virtualization requires the VM's queue; main is the simplest). It KVO-observes `VZVirtualMachine.state` and also acts as the delegate for `guestDidStop` and `didStopWithError`. Stopping first calls `requestStop()` (a clean guest shutdown, like the power button), then `stop()` after a timeout.
+
+While running, an `IOPMAssertion` (`PreventUserIdleSystemSleep`) keeps the Mac awake. The display can still sleep, and the VM keeps rendering to its own virtual display regardless.
+
+## Why the window is optional
+
+`VZVirtualMachineView` is only a viewer. The guest renders to its virtual display whether or not a view is attached. So the menu bar app can hide the window and the macro keeps running. The CLI has `--headless` for the same reason.
+
+## Signing
+
+Virtualization requires the `com.apple.security.virtualization` entitlement. Ad-hoc signing (`codesign --sign -`) is enough to run locally. Distributing a prebuilt binary to other people would need a Developer ID and notarization, so v0.1 is build-from-source.

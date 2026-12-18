@@ -1,0 +1,90 @@
+# MacroBox
+
+**Run a game macro in its own hidden Mac, so you can keep using yours.**
+
+Game macros on macOS take over your mouse and keyboard: they bring the game to the front, move your real cursor and click. You can't use your Mac while they run. MacroBox fixes that by giving the macro a whole virtual Mac of its own, built on Apple's Virtualization framework. The macro gets its own screen, pointer and keyboard; you keep yours.
+
+The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolution Macro**, but nothing in MacroBox is specific to either.
+
+> 📸 _Demo GIF goes here: menu bar → Start VM → macro farming in the hidden Mac while the host types in another app._
+
+## Features
+
+- 🖥️ Menu bar app: Start / Stop, show or hide the VM window, "Keep Mac awake", open the shared folder
+- 🧰 `macrobox` command-line tool: `create`, `run [--headless]`, `stop`, `info`, `list`, `import-utm`, `check-ipsw`
+- 🍏 Installs a clean copy of macOS from Apple's own restore image, with progress
+- 🔲 A fixed **1920×1080 non-Retina** virtual screen (many macro tools refuse Retina)
+- 📁 `~/MacroBox Shared` shows up inside the VM as **My Shared Files**, for moving apps in
+- 🔁 Import an existing UTM macOS VM without touching the original
+- 0️⃣ No third-party dependencies; builds with just the Xcode Command Line Tools
+
+## Requirements
+
+- Mac with **Apple silicon** (M1 or later)
+- **macOS 13 Ventura or later** (tested on 15.8)
+- **16 GB RAM recommended** (the VM uses ~6 GB), and **~60 GB free disk**
+- Xcode Command Line Tools: `xcode-select --install`
+
+## Install (build from source)
+
+```bash
+git clone https://github.com/<your-username>/macrobox.git
+cd macrobox
+./scripts/build-app.sh --install
+```
+
+That builds and ad-hoc signs `MacroBox.app` into `~/Applications` and the `macrobox` tool into `~/.local/bin`. Prebuilt, notarized downloads are planned.
+
+## First-time setup
+
+### 1. Create the virtual Mac (about 20 minutes, mostly downloading)
+
+Open **MacroBox** from `~/Applications`. A box icon appears in the menu bar. Choose **Create New VM…** › **Create**.
+
+Or from Terminal:
+
+```bash
+macrobox create                       # downloads the newest macOS this Mac supports, from Apple
+macrobox create --ipsw ~/Downloads/UniversalMac_15.6.1_24G90_Restore.ipsw --cpus 4 --memory 6144
+```
+
+> A virtual Mac **can't run a newer macOS than your Mac**. If Apple's newest image is newer than your macOS, MacroBox tells you. Pass an older image with `--ipsw`; `macrobox check-ipsw <file>` checks one first.
+
+Already have a macOS VM in UTM? `macrobox import-utm ~/Library/Containers/com.utmapp.UTM/Data/Documents/<VM>.utm` clones it. The original isn't modified.
+
+### 2. Inside the virtual Mac
+
+Start the VM (menu bar › **Start VM**, then **Show / Hide Window**) and:
+
+1. Go through macOS Setup Assistant. Choose **Set up as new**, skip the Apple Account, and create a local user.
+2. Install your game. For Roblox: Safari › roblox.com › sign in › Download and Install.
+3. Copy your macro in. Put the app in `~/MacroBox Shared` on your Mac, then drag it from **Finder › My Shared Files** into Applications in the VM.
+4. In the VM's **System Settings › Privacy & Security**, give the macro **Accessibility** and **Screen & System Audio Recording**.
+5. Start the macro, then **hide the window**. The VM keeps running; your Mac is yours again.
+
+## Day-to-day
+
+Menu bar › **Start VM** → macro starts inside → **Show / Hide Window** to check on it → **Stop VM** when done (MacroBox shuts macOS down cleanly).
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Game graphics look glitchy | Apple's virtual GPU has rendering bugs with some Metal games. Lower in-game graphics; check that the macro still detects what it needs (in testing the HUD and fields rendered fine). Newer host/guest macOS versions improve it. |
+| "Non-Retina Display Required" in the macro | Keep the default 80 ppi display. Don't raise `pixelsPerInch` in `config.json`. |
+| Macro can't click or see the screen | Grant Accessibility and Screen Recording **inside the VM**, then restart the macro. |
+| `guestTooNew` error | Use a restore image no newer than your macOS (`--ipsw`). |
+| Mac feels slow | Lower memory/CPUs: edit `~/Library/Application Support/MacroBox/VMs/<name>.vm/config.json` while the VM is stopped. Close other heavy apps. |
+| "Only 2 VMs" error | macOS allows at most two macOS VMs at once. Quit other VM apps (UTM, Parallels). |
+
+## How it works
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The investigation behind it (why background clicks are impossible, why a second login session fails, why virtual displays attach to the wrong session) is in [docs/RESEARCH.md](docs/RESEARCH.md), with the test scripts in [research/](research/).
+
+## Disclaimer
+
+MacroBox is a general virtualization tool. It contains no game or macro code. **Using macros may break a game's terms of service and can get accounts banned. Use it at your own risk, ideally on an alt account.** Apple's macOS license allows running macOS virtual machines on Apple-branded hardware for personal use. This project isn't affiliated with Apple, Roblox, Onett or the Revolution Macro authors.
+
+## License
+
+[MIT](LICENSE)
