@@ -6,11 +6,13 @@ let package = Package(
     platforms: [.macOS(.v13)],
     products: [
         .library(name: "MacroBoxCore", targets: ["MacroBoxCore"]),
+        .executable(name: "macrobox", targets: ["macrobox"]),
     ],
     targets: [
         .target(
             name: "MacroBoxCore",
             linkerSettings: [.linkedFramework("Virtualization"), .linkedFramework("IOKit")]
         ),
+        .executableTarget(name: "macrobox", dependencies: ["MacroBoxCore"]),
     ]
 )
