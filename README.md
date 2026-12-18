@@ -28,7 +28,7 @@ The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolut
 ## Install (build from source)
 
 ```bash
-git clone https://github.com/<your-username>/macrobox.git
+git clone https://github.com/va1bhav3/macrobox.git
 cd macrobox
 ./scripts/build-app.sh --install
 ```
