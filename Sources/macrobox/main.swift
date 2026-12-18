@@ -110,7 +110,6 @@ func run(_ args: Args) async throws {
     let headless = args.flags.contains("--headless")
 
     let app = NSApplication.shared
-    app.setActivationPolicy(headless ? .prohibited : .regular)
 
     try await runner.start()
     print("\"\(runner.config.name)\" is running. \(headless ? "Headless: no window. Stop with `macrobox stop` or Ctrl-C." : "Close the window to shut it down.")")
@@ -158,7 +157,7 @@ func run(_ args: Args) async throws {
         if case .error(let m) = s { fail(m) }
     }
     _ = window
-    app.run()
+    // The NSApplication run loop is already running (started at the bottom of this file).
 }
 
 func stop(_ args: Args) throws {
@@ -214,6 +213,7 @@ func checkIPSW(_ args: Args) async throws {
 nonisolated(unsafe) var signalSources: [DispatchSourceSignal] = []
 nonisolated(unsafe) var stateWatcher: Any?
 
+setlinebuf(stdout)
 let args = Args(CommandLine.arguments)
 Task { @MainActor in
     do {
@@ -237,4 +237,13 @@ Task { @MainActor in
         fail(error.localizedDescription)
     }
 }
-RunLoop.main.run()
+if args.command == "run" {
+    // VZVirtualMachineView needs a real, fully launched AppKit app (its screen is a
+    // layer hosted from the VM's XPC process). Start NSApplication first and do the
+    // rest from the main actor once it is running; otherwise the window stays black.
+    let app = NSApplication.shared
+    app.setActivationPolicy(args.flags.contains("--headless") ? .prohibited : .regular)
+    app.run()
+} else {
+    RunLoop.main.run()
+}

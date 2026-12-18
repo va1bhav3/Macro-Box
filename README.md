@@ -50,7 +50,7 @@ macrobox create --ipsw ~/Downloads/UniversalMac_15.6.1_24G90_Restore.ipsw --cpus
 
 > A virtual Mac **can't run a newer macOS than your Mac**. If Apple's newest image is newer than your macOS, MacroBox tells you. Pass an older image with `--ipsw`; `macrobox check-ipsw <file>` checks one first.
 
-Already have a macOS VM in UTM? `macrobox import-utm ~/Library/Containers/com.utmapp.UTM/Data/Documents/<VM>.utm` clones it. The original isn't modified.
+Already have a macOS VM in UTM? `macrobox import-utm ~/Library/Containers/com.utmapp.UTM/Data/Documents/<VM>.utm` clones it. The original isn't modified. After importing, the two copies are independent: use one (and delete the other to free space).
 
 ### 2. Inside the virtual Mac
 
