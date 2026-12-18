@@ -16,5 +16,6 @@ let package = Package(
         ),
         .executableTarget(name: "macrobox", dependencies: ["MacroBoxCore"]),
         .executableTarget(name: "MacroBoxApp", dependencies: ["MacroBoxCore"]),
+        .testTarget(name: "MacroBoxCoreTests", dependencies: ["MacroBoxCore"]),
     ]
 )

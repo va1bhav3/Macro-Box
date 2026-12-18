@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "research/**", "LICENSE"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "research/**", "LICENSE"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test (Apple silicon)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          uname -m
+          swift --version
+
+      - name: Unit tests
+        run: swift test
+
+      - name: Build and sign MacroBox.app
+        run: ./scripts/build-app.sh
+
+      - name: Check signature and entitlement
+        run: |
+          codesign --verify --strict --verbose=2 build/MacroBox.app
+          for target in build/MacroBox.app build/macrobox; do
+            codesign -d --entitlements - --xml "$target" | grep -q com.apple.security.virtualization \
+              || { echo "missing virtualization entitlement on $target"; exit 1; }
+          done
+
+      - name: Smoke test the CLI
+        run: |
+          build/macrobox --help
+          MACROBOX_HOME="$RUNNER_TEMP/macrobox-home" build/macrobox list

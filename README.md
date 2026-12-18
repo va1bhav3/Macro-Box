@@ -1,5 +1,11 @@
 # MacroBox
 
+[![CI](https://github.com/va1bhav3/macrobox/actions/workflows/ci.yml/badge.svg)](https://github.com/va1bhav3/macrobox/actions/workflows/ci.yml)
+![macOS 13+](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
+![Apple silicon](https://img.shields.io/badge/Apple%20silicon-required-555)
+![Swift](https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **Run a game macro in its own hidden Mac, so you can keep using yours.**
 
 Game macros on macOS take over your mouse and keyboard: they bring the game to the front, move your real cursor and click. You can't use your Mac while they run. MacroBox fixes that by giving the macro a whole virtual Mac of its own, built on Apple's Virtualization framework. The macro gets its own screen, pointer and keyboard; you keep yours.
@@ -25,7 +31,16 @@ The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolut
 - **16 GB RAM recommended** (the VM uses ~6 GB), and **~60 GB free disk**
 - Xcode Command Line Tools: `xcode-select --install`
 
-## Install (build from source)
+## Install
+
+### Download (easiest)
+
+1. Grab **MacroBox-x.y.z.zip** from the [latest release](https://github.com/va1bhav3/macrobox/releases/latest) and unzip it.
+2. Move **MacroBox.app** to Applications and open it.
+3. MacroBox isn't notarized yet, so macOS blocks the first launch. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. (Or in Terminal: `xattr -dr com.apple.quarantine /Applications/MacroBox.app`.)
+4. Want the command-line tool too? Unzip **macrobox-cli-x.y.z.zip**, put `macrobox` in `~/.local/bin` and run `xattr -d com.apple.quarantine ~/.local/bin/macrobox`.
+
+### Build from source
 
 ```bash
 git clone https://github.com/va1bhav3/macrobox.git
@@ -33,7 +48,7 @@ cd macrobox
 ./scripts/build-app.sh --install
 ```
 
-That builds and ad-hoc signs `MacroBox.app` into `~/Applications` and the `macrobox` tool into `~/.local/bin`. Prebuilt, notarized downloads are planned.
+That builds and ad-hoc signs `MacroBox.app` into `~/Applications` and the `macrobox` tool into `~/.local/bin`. Only the Xcode Command Line Tools are needed.
 
 ## First-time setup
 
@@ -66,6 +81,13 @@ Start the VM (menu bar › **Start VM**, then **Show / Hide Window**) and:
 
 Menu bar › **Start VM** → macro starts inside → **Show / Hide Window** to check on it → **Stop VM** when done (MacroBox shuts macOS down cleanly).
 
+## Tips for long or overnight runs
+
+- **Keep the Mac plugged in with the lid open.** Closing the lid puts the Mac to sleep, and the VM pauses with it. **Keep Mac Awake While Running** (on by default) stops idle sleep.
+- **Inside the VM**, open **System Settings › Lock Screen** and set the screen saver and "turn display off" timers to **Never**.
+- **Inside the VM**, turn off automatic macOS installs (**General › Software Update ›** the ⓘ next to Automatic Updates) so the VM doesn't restart itself overnight.
+- **Inside the VM**, run `defaults write com.apple.CrashReporter DialogType none` in Terminal, so a game crash doesn't leave a popup over the game. Your macro's reconnect can then reopen the game.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -77,6 +99,20 @@ Menu bar › **Start VM** → macro starts inside → **Show / Hide Window** to 
 | `guestTooNew` error | Use a restore image no newer than your macOS (`--ipsw`). |
 | Mac feels slow | Lower memory/CPUs: edit `~/Library/Application Support/MacroBox/VMs/<name>.vm/config.json` while the VM is stopped. Close other heavy apps. |
 | "Only 2 VMs" error | macOS allows at most two macOS VMs at once. Quit other VM apps (UTM, Parallels). |
+
+## Uninstall
+
+Quit MacroBox from its menu, delete **MacroBox.app** (and `~/.local/bin/macrobox`), then delete `~/Library/Application Support/MacroBox` (your VMs, often 30 GB or more) and `~/MacroBox Shared`.
+
+## Development
+
+```bash
+swift build                  # debug build of everything
+swift test                   # unit tests (config validation, VM bundles, UTM import)
+./scripts/build-app.sh       # release build + ad-hoc signing into build/
+```
+
+Every code change pushed to GitHub runs the tests and a signed build on an Apple silicon runner ([CI](.github/workflows/ci.yml)). Pushing a `v*` tag publishes a release with the zipped app ([release workflow](.github/workflows/release.yml)). Tests set `MACROBOX_HOME` to a temporary folder, so they never touch your real VMs.
 
 ## How it works
 
