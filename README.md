@@ -112,7 +112,7 @@ swift test                   # unit tests (config validation, VM bundles, UTM im
 ./scripts/build-app.sh       # release build + ad-hoc signing into build/
 ```
 
-Every code change pushed to GitHub runs the tests and a signed build on an Apple silicon runner ([CI](.github/workflows/ci.yml)). Pushing a `v*` tag publishes a release with the zipped app ([release workflow](.github/workflows/release.yml)). Tests set `MACROBOX_HOME` to a temporary folder, so they never touch your real VMs.
+Every code change pushed to GitHub runs the tests and a signed build on an Apple silicon runner ([CI](.github/workflows/ci.yml)). Pushing a `v*` tag publishes a release with the zipped app ([release workflow](.github/workflows/release.yml)). Tests use [swift-testing](https://github.com/swiftlang/swift-testing), which ships with the Command Line Tools, and point MacroBox at a temporary folder, so they never touch your real VMs.
 
 ## How it works
 

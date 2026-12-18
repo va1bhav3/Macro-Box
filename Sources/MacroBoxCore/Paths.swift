@@ -9,9 +9,15 @@ public enum Paths {
             .appendingPathComponent("Library/Application Support/MacroBox", isDirectory: true)
     }
 
-    /// `$MACROBOX_HOME`, if set: moves all of MacroBox's files (VMs, shared folder,
-    /// downloads) under one folder. The unit tests use it to stay out of your home folder.
+    /// Moves all of MacroBox's files under one folder for the current task only.
+    /// The unit tests use it (`Paths.$rootOverride.withValue(tmp) { ... }`) so they can
+    /// run in parallel without touching your real VMs.
+    @TaskLocal public static var rootOverride: URL?
+
+    /// `rootOverride`, else `$MACROBOX_HOME` if set: either moves all of MacroBox's files
+    /// (VMs, shared folder, downloads) under one folder.
     static var overrideRoot: URL? {
+        if let root = rootOverride { return root }
         guard let raw = getenv("MACROBOX_HOME") else { return nil }
         let path = String(cString: raw)
         return path.isEmpty ? nil : URL(fileURLWithPath: path, isDirectory: true)

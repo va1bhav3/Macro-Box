@@ -1,81 +1,101 @@
-import XCTest
+import Foundation
+import Testing
 @testable import MacroBoxCore
 
-final class UTMImporterTests: TempHomeTestCase {
-    func testImportsAnAppleBackendMacVM() throws {
-        let utm = try makeFakeUTM()
-        let summary = try UTMImporter.importVM(at: utm)
+@Suite("Importing UTM VMs")
+struct UTMImporterTests {
+    @Test("Imports an Apple-backend macOS VM")
+    func importsMacVM() throws {
+        try withTempHome { home in
+            let summary = try UTMImporter.importVM(at: try makeFakeUTM(in: home))
 
-        XCTAssertEqual(summary.config.name, "Bee VM")
-        XCTAssertEqual(summary.config.cpuCount, 3)
-        XCTAssertEqual(summary.config.memoryMB, 5120)
-        XCTAssertEqual(summary.config.diskGB, 32, "tiny disks are reported as the 32 GB minimum")
-        XCTAssertEqual(summary.config.display, .init(width: 1920, height: 1080, pixelsPerInch: 80))
-        XCTAssertNotNil(summary.config.origin)
+            #expect(summary.config.name == "Bee VM")
+            #expect(summary.config.cpuCount == 3)
+            #expect(summary.config.memoryMB == 5120)
+            #expect(summary.config.diskGB == 32, "tiny disks are reported as the 32 GB minimum")
+            #expect(summary.config.display == .init(width: 1920, height: 1080, pixelsPerInch: 80))
+            #expect(summary.config.origin != nil)
 
-        let bundle = summary.bundle
-        XCTAssertTrue(bundle.isInstalled)
-        XCTAssertEqual(try bundle.loadConfig(), summary.config)
-        XCTAssertEqual(try Data(contentsOf: bundle.hardwareModelURL), Data([1, 2, 3]))
-        XCTAssertEqual(try Data(contentsOf: bundle.machineIdentifierURL), Data([4, 5, 6]))
-        XCTAssertEqual(try Data(contentsOf: bundle.auxiliaryStorageURL), Data("aux".utf8))
-        XCTAssertEqual(try Data(contentsOf: bundle.diskURL).count, 4096)
-    }
-
-    func testLeavesTheOriginalUntouched() throws {
-        let utm = try makeFakeUTM()
-        let disk = utm.appendingPathComponent("Data/disk0.img")
-        let before = try Data(contentsOf: disk)
-
-        let summary = try UTMImporter.importVM(at: utm)
-        try Data(repeating: 0xFF, count: 16).write(to: summary.bundle.diskURL)
-
-        XCTAssertEqual(try Data(contentsOf: disk), before, "writing to the copy must not change the original")
-    }
-
-    func testCustomNameWins() throws {
-        let summary = try UTMImporter.importVM(at: try makeFakeUTM(), as: "BeeBox")
-        XCTAssertEqual(summary.config.name, "BeeBox")
-        XCTAssertEqual(summary.bundle.url.lastPathComponent, "BeeBox.vm")
-    }
-
-    func testRefusesToOverwriteAnExistingVM() throws {
-        let utm = try makeFakeUTM()
-        _ = try UTMImporter.importVM(at: utm)
-        XCTAssertThrowsError(try UTMImporter.importVM(at: utm)) { error in
-            guard let error = error as? MacroBoxError, case .bundleExists = error else {
-                return XCTFail("expected bundleExists, got \(error)")
-            }
+            let bundle = summary.bundle
+            #expect(bundle.isInstalled)
+            #expect(try bundle.loadConfig() == summary.config)
+            #expect(try Data(contentsOf: bundle.hardwareModelURL) == Data([1, 2, 3]))
+            #expect(try Data(contentsOf: bundle.machineIdentifierURL) == Data([4, 5, 6]))
+            #expect(try Data(contentsOf: bundle.auxiliaryStorageURL) == Data("aux".utf8))
+            #expect(try Data(contentsOf: bundle.diskURL).count == 4096)
         }
     }
 
-    func testRejectsQEMUBackend() throws {
-        let utm = try makeFakeUTM(backend: "QEMU")
-        assertImportFails(utm)
-        XCTAssertTrue(VMBundle.all().isEmpty)
+    @Test("Never changes the original VM")
+    func leavesOriginalUntouched() throws {
+        try withTempHome { home in
+            let utm = try makeFakeUTM(in: home)
+            let disk = utm.appendingPathComponent("Data/disk0.img")
+            let before = try Data(contentsOf: disk)
+
+            let summary = try UTMImporter.importVM(at: utm)
+            try Data(repeating: 0xFF, count: 16).write(to: summary.bundle.diskURL)
+
+            #expect(try Data(contentsOf: disk) == before, "writing to the copy must not change the original")
+        }
     }
 
-    func testRejectsLinuxVMs() throws {
-        assertImportFails(try makeFakeUTM(includeMacPlatform: false))
+    @Test("A name given on the command line wins")
+    func customName() throws {
+        try withTempHome { home in
+            let summary = try UTMImporter.importVM(at: try makeFakeUTM(in: home), as: "BeeBox")
+            #expect(summary.config.name == "BeeBox")
+            #expect(summary.bundle.url.lastPathComponent == "BeeBox.vm")
+        }
     }
 
-    func testRejectsFolderWithoutConfig() throws {
-        let empty = home.appendingPathComponent("Empty.utm", isDirectory: true)
-        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
-        assertImportFails(empty)
+    @Test("Refuses to overwrite an existing VM")
+    func noOverwrite() throws {
+        try withTempHome { home in
+            let utm = try makeFakeUTM(in: home)
+            _ = try UTMImporter.importVM(at: utm)
+            #expect(macroBoxError { _ = try UTMImporter.importVM(at: utm) }?.isBundleExists == true)
+        }
     }
 
-    func testSanitizeKeepsNamesSafe() {
-        XCTAssertEqual(UTMImporter.sanitize("Bee VM!"), "Bee VM")
-        XCTAssertEqual(UTMImporter.sanitize("../../etc"), "etc")
-        XCTAssertEqual(UTMImporter.sanitize("Bee_VM-2"), "Bee_VM-2")
-        XCTAssertEqual(UTMImporter.sanitize("!!!"), "MacroVM")
+    @Test("Rejects QEMU-backend VMs")
+    func rejectsQEMU() throws {
+        try withTempHome { home in
+            let utm = try makeFakeUTM(in: home, backend: "QEMU")
+            #expect(macroBoxError { _ = try UTMImporter.importVM(at: utm) }?.isImportFailed == true)
+            #expect(VMBundle.all().isEmpty)
+        }
     }
 
-    // MARK: helpers
+    @Test("Rejects Linux VMs")
+    func rejectsLinux() throws {
+        try withTempHome { home in
+            let utm = try makeFakeUTM(in: home, includeMacPlatform: false)
+            #expect(macroBoxError { _ = try UTMImporter.importVM(at: utm) }?.isImportFailed == true)
+        }
+    }
+
+    @Test("Rejects a folder with no config.plist")
+    func rejectsMissingConfig() throws {
+        try withTempHome { home in
+            let empty = home.appendingPathComponent("Empty.utm", isDirectory: true)
+            try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+            #expect(macroBoxError { _ = try UTMImporter.importVM(at: empty) }?.isImportFailed == true)
+        }
+    }
+
+    @Test("VM names are made safe for file paths", arguments: [
+        ("Bee VM!", "Bee VM"),
+        ("../../etc", "etc"),
+        ("Bee_VM-2", "Bee_VM-2"),
+        ("!!!", "MacroVM"),
+    ])
+    func sanitize(input: String, expected: String) {
+        #expect(UTMImporter.sanitize(input) == expected)
+    }
 
     /// Builds a minimal `.utm` package laid out the way UTM 4/5 stores Apple-backend VMs.
-    private func makeFakeUTM(backend: String = "Apple", includeMacPlatform: Bool = true) throws -> URL {
+    private func makeFakeUTM(in home: URL, backend: String = "Apple", includeMacPlatform: Bool = true) throws -> URL {
         let utm = home.appendingPathComponent("Source/Bee VM!.utm", isDirectory: true)
         let data = utm.appendingPathComponent("Data", isDirectory: true)
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
@@ -100,13 +120,5 @@ final class UTMImporterTests: TempHomeTestCase {
         let xml = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
         try xml.write(to: utm.appendingPathComponent("config.plist"))
         return utm
-    }
-
-    private func assertImportFails(_ utm: URL, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertThrowsError(try UTMImporter.importVM(at: utm), file: file, line: line) { error in
-            guard let error = error as? MacroBoxError, case .importFailed = error else {
-                return XCTFail("expected importFailed, got \(error)", file: file, line: line)
-            }
-        }
     }
 }

@@ -1,61 +1,77 @@
-import XCTest
+import Foundation
+import Testing
 @testable import MacroBoxCore
 
-final class VMBundleTests: TempHomeTestCase {
-    func testPathsFollowMacroBoxHome() {
-        XCTAssertEqual(Paths.appSupport.path, home.path)
-        XCTAssertTrue(Paths.vmsDirectory.path.hasPrefix(home.path))
-        XCTAssertTrue(Paths.sharedFolder.path.hasPrefix(home.path))
-        XCTAssertTrue(Paths.ipswCache.path.hasPrefix(home.path))
-    }
-
-    func testSaveThenLoadConfig() throws {
-        try Paths.ensureDirectories()
-        let bundle = VMBundle(name: "Farm")
-        XCTAssertFalse(bundle.exists)
-
-        var config = VMConfig(name: "Farm")
-        config.origin = "unit test"
-        try bundle.save(config)
-
-        XCTAssertTrue(bundle.exists)
-        XCTAssertFalse(bundle.isInstalled)
-        XCTAssertEqual(try bundle.loadConfig(), config)
-    }
-
-    func testLoadingAMissingVMThrows() {
-        XCTAssertThrowsError(try VMBundle(name: "Missing").loadConfig()) { error in
-            guard let error = error as? MacroBoxError, case .bundleMissing = error else {
-                return XCTFail("expected bundleMissing, got \(error)")
-            }
+@Suite("VM bundles on disk")
+struct VMBundleTests {
+    @Test("All folders move under the override")
+    func pathsFollowOverride() throws {
+        try withTempHome { home in
+            #expect(Paths.appSupport.path == home.path)
+            #expect(Paths.vmsDirectory.path.hasPrefix(home.path))
+            #expect(Paths.sharedFolder.path.hasPrefix(home.path))
+            #expect(Paths.ipswCache.path.hasPrefix(home.path))
         }
     }
 
-    func testListsOnlyRealVMsSortedByName() throws {
-        try Paths.ensureDirectories()
-        try VMBundle(name: "Zeta").save(VMConfig(name: "Zeta"))
-        try VMBundle(name: "Alpha").save(VMConfig(name: "Alpha"))
-        // A folder without config.json is not a VM.
-        try FileManager.default.createDirectory(
-            at: Paths.vmsDirectory.appendingPathComponent("Junk.vm"), withIntermediateDirectories: true)
+    @Test("Saved settings load back unchanged")
+    func saveThenLoad() throws {
+        try withTempHome { _ in
+            try Paths.ensureDirectories()
+            let bundle = VMBundle(name: "Farm")
+            #expect(!bundle.exists)
 
-        XCTAssertEqual(VMBundle.all().map(\.url.lastPathComponent), ["Alpha.vm", "Zeta.vm"])
+            var config = VMConfig(name: "Farm")
+            config.origin = "unit test"
+            try bundle.save(config)
+
+            #expect(bundle.exists)
+            #expect(!bundle.isInstalled)
+            #expect(try bundle.loadConfig() == config)
+        }
     }
 
-    func testSparseDiskTakesAlmostNoSpace() throws {
-        let bundle = VMBundle(name: "Sparse")
-        try bundle.save(VMConfig(name: "Sparse"))
-        try bundle.createSparseDisk(sizeGB: 4)
-
-        let attributes = try FileManager.default.attributesOfItem(atPath: bundle.diskURL.path)
-        XCTAssertEqual(attributes[.size] as? UInt64, 4 * 1024 * 1024 * 1024)
-        XCTAssertLessThan(bundle.allocatedSize(), 16 * 1024 * 1024, "disk image should be sparse")
+    @Test("Loading a missing VM fails clearly")
+    func missingVM() throws {
+        try withTempHome { _ in
+            #expect(macroBoxError { _ = try VMBundle(name: "Missing").loadConfig() }?.isBundleMissing == true)
+        }
     }
 
-    func testInstalledMarker() throws {
-        let bundle = VMBundle(name: "Marked")
-        try bundle.save(VMConfig(name: "Marked"))
-        try bundle.markInstalled()
-        XCTAssertTrue(bundle.isInstalled)
+    @Test("Lists only real VMs, sorted by name")
+    func listsRealVMs() throws {
+        try withTempHome { _ in
+            try Paths.ensureDirectories()
+            try VMBundle(name: "Zeta").save(VMConfig(name: "Zeta"))
+            try VMBundle(name: "Alpha").save(VMConfig(name: "Alpha"))
+            // A folder without config.json is not a VM.
+            try FileManager.default.createDirectory(
+                at: Paths.vmsDirectory.appendingPathComponent("Junk.vm"), withIntermediateDirectories: true)
+
+            #expect(VMBundle.all().map(\.url.lastPathComponent) == ["Alpha.vm", "Zeta.vm"])
+        }
+    }
+
+    @Test("A new disk image is sparse")
+    func sparseDisk() throws {
+        try withTempHome { _ in
+            let bundle = VMBundle(name: "Sparse")
+            try bundle.save(VMConfig(name: "Sparse"))
+            try bundle.createSparseDisk(sizeGB: 4)
+
+            let attributes = try FileManager.default.attributesOfItem(atPath: bundle.diskURL.path)
+            #expect(attributes[.size] as? UInt64 == 4 * 1024 * 1024 * 1024)
+            #expect(bundle.allocatedSize() < 16 * 1024 * 1024, "disk image should take almost no space")
+        }
+    }
+
+    @Test("Installed marker is recorded")
+    func installedMarker() throws {
+        try withTempHome { _ in
+            let bundle = VMBundle(name: "Marked")
+            try bundle.save(VMConfig(name: "Marked"))
+            try bundle.markInstalled()
+            #expect(bundle.isInstalled)
+        }
     }
 }

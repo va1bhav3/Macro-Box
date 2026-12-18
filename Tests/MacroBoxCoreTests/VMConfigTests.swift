@@ -1,83 +1,66 @@
-import XCTest
+import Foundation
+import Testing
 @testable import MacroBoxCore
 
-final class VMConfigTests: XCTestCase {
-    private var hostMB: UInt64 { ProcessInfo.processInfo.physicalMemory / (1024 * 1024) }
-
-    func testDefaultsFitAMacroVM() {
+@Suite("VM settings")
+struct VMConfigTests {
+    @Test("Defaults fit a macro VM")
+    func defaultsFitAMacroVM() {
         let config = VMConfig(name: "Test")
-        XCTAssertTrue((2...4).contains(config.cpuCount))
-        XCTAssertTrue((4096...6144).contains(config.memoryMB))
-        XCTAssertEqual(config.diskGB, 64)
-        XCTAssertTrue(config.shareFolder)
+        #expect((2...4).contains(config.cpuCount))
+        #expect((4096...6144).contains(config.memoryMB))
+        #expect(config.diskGB == 64)
+        #expect(config.shareFolder)
     }
 
-    func testDefaultDisplayIsNonRetina1080p() {
+    @Test("Default screen is non-Retina 1920x1080")
+    func defaultDisplay() {
         let display = VMConfig(name: "Test").display
-        XCTAssertEqual(display.width, 1920)
-        XCTAssertEqual(display.height, 1080)
-        XCTAssertLessThan(display.pixelsPerInch, 100, "macro tools need a non-Retina screen")
+        #expect(display.width == 1920)
+        #expect(display.height == 1080)
+        #expect(display.pixelsPerInch < 100, "macro tools need a non-Retina screen")
     }
 
-    func testDefaultConfigIsValidOnThisMac() throws {
+    @Test("Defaults are valid on this Mac")
+    func defaultsValidate() throws {
         try VMConfig(name: "Test").validate()
     }
 
-    func testRejectsTooManyCPUs() {
-        var config = VMConfig(name: "Test")
-        config.cpuCount = ProcessInfo.processInfo.processorCount + 1
-        assertInvalid(config)
+    enum BadSetting: String, CaseIterable, Sendable {
+        case moreCPUsThanTheMac, zeroCPUs, tooLittleMemory, allOfTheMacsMemory, tinyDisk, tinyScreen
+
+        func apply(to config: inout VMConfig) {
+            switch self {
+            case .moreCPUsThanTheMac: config.cpuCount = ProcessInfo.processInfo.processorCount + 1
+            case .zeroCPUs: config.cpuCount = 0
+            case .tooLittleMemory: config.memoryMB = 1024
+            case .allOfTheMacsMemory: config.memoryMB = ProcessInfo.processInfo.physicalMemory / (1024 * 1024)
+            case .tinyDisk: config.diskGB = 16
+            case .tinyScreen: config.display = .init(width: 640, height: 480)
+            }
+        }
     }
 
-    func testRejectsZeroCPUs() {
+    @Test("Rejects settings this Mac can't provide", arguments: BadSetting.allCases)
+    func rejects(_ bad: BadSetting) {
         var config = VMConfig(name: "Test")
-        config.cpuCount = 0
-        assertInvalid(config)
+        bad.apply(to: &config)
+        #expect(macroBoxError { try config.validate() }?.isInvalidConfig == true)
     }
 
-    func testRejectsTooLittleMemory() {
-        var config = VMConfig(name: "Test")
-        config.memoryMB = 1024
-        assertInvalid(config)
-    }
-
-    func testRejectsMoreThanThreeQuartersOfHostMemory() {
-        var config = VMConfig(name: "Test")
-        config.memoryMB = hostMB
-        assertInvalid(config)
-    }
-
-    func testRejectsTinyDisk() {
-        var config = VMConfig(name: "Test")
-        config.diskGB = 16
-        assertInvalid(config)
-    }
-
-    func testRejectsTinyDisplay() {
-        var config = VMConfig(name: "Test")
-        config.display = .init(width: 640, height: 480)
-        assertInvalid(config)
-    }
-
-    func testJSONRoundTrip() throws {
+    @Test("Settings survive a JSON round trip")
+    func jsonRoundTrip() throws {
         var config = VMConfig(name: "Round Trip", cpuCount: 3, memoryMB: 5120, diskGB: 48)
         config.origin = "unit test"
         config.audioOutput = false
         let data = try JSONEncoder().encode(config)
-        XCTAssertEqual(try JSONDecoder().decode(VMConfig.self, from: data), config)
+        #expect(try JSONDecoder().decode(VMConfig.self, from: data) == config)
     }
 
-    func testGuestTooNewMessageNamesBothVersions() {
+    @Test("Too-new restore image error names both versions")
+    func guestTooNewMessage() {
         let message = MacroBoxError.guestTooNew(guest: "26.1", host: "15.8").localizedDescription
-        XCTAssertTrue(message.contains("26.1"))
-        XCTAssertTrue(message.contains("15.8"))
-    }
-
-    private func assertInvalid(_ config: VMConfig, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertThrowsError(try config.validate(), file: file, line: line) { error in
-            guard let error = error as? MacroBoxError, case .invalidConfig = error else {
-                return XCTFail("expected invalidConfig, got \(error)", file: file, line: line)
-            }
-        }
+        #expect(message.contains("26.1"))
+        #expect(message.contains("15.8"))
     }
 }
