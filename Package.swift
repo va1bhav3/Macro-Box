@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .library(name: "MacroBoxCore", targets: ["MacroBoxCore"]),
         .executable(name: "macrobox", targets: ["macrobox"]),
+        .executable(name: "MacroBoxApp", targets: ["MacroBoxApp"]),
     ],
     targets: [
         .target(
@@ -14,5 +15,6 @@ let package = Package(
             linkerSettings: [.linkedFramework("Virtualization"), .linkedFramework("IOKit")]
         ),
         .executableTarget(name: "macrobox", dependencies: ["MacroBoxCore"]),
+        .executableTarget(name: "MacroBoxApp", dependencies: ["MacroBoxCore"]),
     ]
 )
