@@ -1,0 +1,16 @@
+// swift-tools-version:5.9
+import PackageDescription
+
+let package = Package(
+    name: "MacroBox",
+    platforms: [.macOS(.v13)],
+    products: [
+        .library(name: "MacroBoxCore", targets: ["MacroBoxCore"]),
+    ],
+    targets: [
+        .target(
+            name: "MacroBoxCore",
+            linkerSettings: [.linkedFramework("Virtualization"), .linkedFramework("IOKit")]
+        ),
+    ]
+)
