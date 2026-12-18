@@ -32,6 +32,9 @@ final class AppModel: ObservableObject {
     }
 
     var hasVM: Bool { !bundles.isEmpty }
+
+    /// Shown next to the menu bar icon: the VM's name while it runs, "MacroBox" otherwise.
+    var menuBarTitle: String { isRunning ? (selectedName ?? "MacroBox") : "MacroBox" }
     var isRunning: Bool { state == .running || state == .starting || state == .paused }
 
     func refresh() {

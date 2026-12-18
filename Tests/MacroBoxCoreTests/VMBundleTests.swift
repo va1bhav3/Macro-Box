@@ -60,7 +60,8 @@ struct VMBundleTests {
             try bundle.createSparseDisk(sizeGB: 4)
 
             let attributes = try FileManager.default.attributesOfItem(atPath: bundle.diskURL.path)
-            #expect(attributes[.size] as? UInt64 == 4 * 1024 * 1024 * 1024)
+            let size = try #require(attributes[.size] as? UInt64)
+            #expect(size == 4 * 1024 * 1024 * 1024)
             #expect(bundle.allocatedSize() < 16 * 1024 * 1024, "disk image should take almost no space")
         }
     }

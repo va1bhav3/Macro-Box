@@ -11,7 +11,9 @@ struct MacroBoxApp: App {
         MenuBarExtra {
             MenuContent(model: model)
         } label: {
+            // Icon plus a name, so MacroBox is easy to spot among other menu bar icons.
             Image(systemName: model.isRunning ? "shippingbox.fill" : "shippingbox")
+            Text(model.menuBarTitle)
         }
 
         Window("Create a MacroBox VM", id: "create") {
