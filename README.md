@@ -70,7 +70,8 @@ Menu bar › **Start VM** → macro starts inside → **Show / Hide Window** to 
 
 | Problem | Fix |
 |---|---|
-| Game graphics look glitchy | Apple's virtual GPU has rendering bugs with some Metal games. Lower in-game graphics; check that the macro still detects what it needs (in testing the HUD and fields rendered fine). Newer host/guest macOS versions improve it. |
+| Game graphics look glitchy | Apple's virtual GPU has rendering bugs with some Metal games. Lower in-game graphics; check that the macro still detects what it needs (in testing the HUD and fields rendered fine). Newer macOS versions may improve it. |
+| Game crashes now and then ("quit unexpectedly") | Your Mac isn't overloaded. The game trips an assertion inside Apple's virtual GPU driver (`AppleParavirtGPUMetalIOGPUFamily` in the crash report). Let your macro's reconnect reopen the game. Keep the VM's macOS current with Software Update inside the VM (minor updates only; a VM can't run a newer major macOS than your Mac). To stop the crash popup covering the game, run `defaults write com.apple.CrashReporter DialogType none` in the VM's Terminal (undo: `defaults delete com.apple.CrashReporter DialogType`). Details in [docs/RESEARCH.md](docs/RESEARCH.md). |
 | "Non-Retina Display Required" in the macro | Keep the default 80 ppi display. Don't raise `pixelsPerInch` in `config.json`. |
 | Macro can't click or see the screen | Grant Accessibility and Screen Recording **inside the VM**, then restart the macro. |
 | `guestTooNew` error | Use a restore image no newer than your macOS (`--ipsw`). |

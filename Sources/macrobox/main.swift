@@ -3,7 +3,7 @@ import AppKit
 import Virtualization
 import MacroBoxCore
 
-// macrobox — command-line front end for MacroBox.
+// macrobox: command-line front end for MacroBox.
 // Kept dependency-free on purpose: arguments are parsed by hand.
 
 let usage = """
