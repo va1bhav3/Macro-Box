@@ -2,10 +2,19 @@ import Foundation
 
 /// Well-known locations used by MacroBox.
 public enum Paths {
-    /// ~/Library/Application Support/MacroBox
+    /// ~/Library/Application Support/MacroBox, or `$MACROBOX_HOME` when that is set.
     public static var appSupport: URL {
-        FileManager.default.homeDirectoryForCurrentUser
+        if let root = overrideRoot { return root }
+        return FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/MacroBox", isDirectory: true)
+    }
+
+    /// `$MACROBOX_HOME`, if set: moves all of MacroBox's files (VMs, shared folder,
+    /// downloads) under one folder. The unit tests use it to stay out of your home folder.
+    static var overrideRoot: URL? {
+        guard let raw = getenv("MACROBOX_HOME") else { return nil }
+        let path = String(cString: raw)
+        return path.isEmpty ? nil : URL(fileURLWithPath: path, isDirectory: true)
     }
 
     /// Folder holding every VM bundle (`<name>.vm`).
@@ -15,7 +24,8 @@ public enum Paths {
 
     /// Folder shared into every VM over VirtioFS. The guest sees it as "My Shared Files".
     public static var sharedFolder: URL {
-        FileManager.default.homeDirectoryForCurrentUser
+        if let root = overrideRoot { return root.appendingPathComponent("Shared", isDirectory: true) }
+        return FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("MacroBox Shared", isDirectory: true)
     }
 
