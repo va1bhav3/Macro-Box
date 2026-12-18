@@ -1,41 +1,13 @@
-# Feasibility kit: run Revolution Macro without losing your Mac
+# research/
 
-Three quick experiments. Whichever passes becomes the real tool. Use an **alt Roblox account** for all of them.
+The throwaway experiments that led to MacroBox. They are kept for reference and for anyone who wants to reproduce the findings in [docs/RESEARCH.md](../docs/RESEARCH.md). **They are testing tools, not part of the app.**
 
-Put all the files in one folder (for example `~/Desktop/feasibility-kit`), open Terminal, and `cd` into it.
+| File | What it tests | Result on macOS 15.8 / M1 Pro |
+|---|---|---|
+| `01-background-keys.swift` | Sends keys to Roblox with `CGEvent.postToPid` while another app is in front, then captures the Roblox window in the background | Keys work, capture works |
+| `02-background-clicks.swift` | Four variants of background mouse clicks (window-tagged fields, private fields 51/58, `CGEventSetWindowLocation`, activation primer) | Roblox ignores all of them |
+| `03-list-displays.swift` | Lists online displays, used to find where a `CGVirtualDisplay` really attaches | Shows the virtual display lands in the **console** session |
+| `04-watch-second-session.sh` | Logs CPU/memory of Roblox + macro running in a second user session every 10 s | Showed the relaunch loop in Fast User Switching |
+| `05-localhost-vnc-relay.py` | Forwards 127.0.0.1:5901 → 5900 so Screen Sharing can open a second session on the same Mac | Works, but the session has no usable non-Retina display |
 
-## Run order
-
-| # | Test | Time | What it proves |
-|---|------|------|----------------|
-| 1 | `swift test-c-background-input.swift` | 5 min | Can we send keys to Roblox while it is behind other windows? |
-| 2 | `sudo ./test-b-second-session.sh` | 20 min | Can a hidden second user session run the macro with its own mouse and keyboard? |
-| 3 | Follow `test-a-vm.md` | 1 to 2 hrs | Does Roblox run inside a macOS virtual machine? |
-
-One-time setup for test 1: run `xcode-select --install` if `swift` is not found, and allow Terminal under System Settings > Privacy & Security > **Accessibility** and **Screen & System Audio Recording**.
-
-Test 2 changes nothing permanently. Restarting your Mac undoes it, or run `sudo ./test-b-second-session.sh undo`.
-
-## Report back (copy, fill in, paste into the thread)
-
-```
-TEST C (background input)
-- Character moved / jumped / camera turned while Roblox was in the back? 
-- Anything typed into my other app?
-- Screenshot test-c-roblox-capture.png shows the game, or black?
-- Full Terminal output:
-
-TEST B (second session)
-- Script output (paste it):
-- Screen Sharing opened a separate "macro" desktop?
-- Roblox ran there? Revolution ran there?
-- Could I use my own mouse/keyboard normally while it played?
-- Kept playing when the window was minimized? When it was closed?
-
-TEST A (VM)
-- Roblox opened in the VM, or showed a VM error? (screenshot)
-- Revolution worked in the VM?
-- Memory Pressure color while running:
-```
-
-You don't need to finish all three. If test 2 works well, tell me and we can skip the VM.
+Run a Swift script with `swift <file>` (01 and 03) or compile it first with `swiftc -O <file> -o tool` (02). The calling app needs **Accessibility** and **Screen Recording** permission. Use an alt account: these scripts move your character.
