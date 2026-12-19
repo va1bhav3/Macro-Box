@@ -4,3 +4,6 @@ build/
 *.img
 .DS_Store
 .swiftpm/
+gpufix/probe
+gpufix/*.dylib
+gpufix/stress

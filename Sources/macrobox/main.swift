@@ -11,7 +11,7 @@ MacroBox: run a game macro inside its own hidden virtual Mac.
 
 USAGE
   macrobox create [--name N] [--ipsw PATH] [--cpus N] [--memory MB] [--disk GB]
-  macrobox run    [--name N] [--headless]
+  macrobox run    [--name N] [--headless] [--recovery]
   macrobox stop   [--name N]
   macrobox info   [--name N]
   macrobox list
@@ -22,6 +22,7 @@ NOTES
   * Without --ipsw, `create` downloads the newest macOS this Mac supports, from Apple.
   * The VM's screen is 1920x1080 and non-Retina by default (needed by many macro tools).
   * ~/MacroBox Shared appears inside the VM as "My Shared Files".
+  * `run --recovery` boots the VM into macOS Recovery (Terminal is under Utilities).
   * Default name: "MacroVM".
 """
 
@@ -111,7 +112,7 @@ func run(_ args: Args) async throws {
 
     let app = NSApplication.shared
 
-    try await runner.start()
+    try await runner.start(recovery: args.flags.contains("--recovery"))
     print("\"\(runner.config.name)\" is running. \(headless ? "Headless: no window. Stop with `macrobox stop` or Ctrl-C." : "Close the window to shut it down.")")
 
     var window: NSWindow?

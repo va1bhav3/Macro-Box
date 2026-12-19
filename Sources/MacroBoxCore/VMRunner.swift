@@ -39,7 +39,8 @@ public final class VMRunner: NSObject, ObservableObject, VZVirtualMachineDelegat
         super.init()
     }
 
-    public func start() async throws {
+    /// - Parameter recovery: boot into macOS Recovery inside the VM (e.g. to run `csrutil`).
+    public func start(recovery: Bool = false) async throws {
         guard state == .stopped || isError else { return }
         guard bundle.isInstalled else {
             throw MacroBoxError.vmFailed("macOS is not installed in this VM yet.")
@@ -60,7 +61,13 @@ public final class VMRunner: NSObject, ObservableObject, VZVirtualMachineDelegat
                 let s = vm.state
                 Task { @MainActor in self?.apply(s) }
             }
-            try await vm.start()
+            if recovery {
+                let opts = VZMacOSVirtualMachineStartOptions()
+                opts.startUpFromMacOSRecovery = true
+                try await vm.start(options: opts)
+            } else {
+                try await vm.start()
+            }
             apply(vm.state)
         } catch {
             state = .error(error.localizedDescription)
