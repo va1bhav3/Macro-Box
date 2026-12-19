@@ -1,6 +1,6 @@
 # MacroBox
 
-[![CI](https://github.com/va1bhav3/macrobox/actions/workflows/ci.yml/badge.svg)](https://github.com/va1bhav3/macrobox/actions/workflows/ci.yml)
+[![CI](https://github.com/va1bhav3/Macro-Box/actions/workflows/ci.yml/badge.svg)](https://github.com/va1bhav3/Macro-Box/actions/workflows/ci.yml)
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
 ![Apple silicon](https://img.shields.io/badge/Apple%20silicon-required-555)
 ![Swift](https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white)
@@ -36,7 +36,7 @@ The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolut
 
 ### Download (easiest)
 
-1. Grab **MacroBox-x.y.z.zip** from the [latest release](https://github.com/va1bhav3/macrobox/releases/latest) and unzip it.
+1. Grab **MacroBox-x.y.z.zip** from the [latest release](https://github.com/va1bhav3/Macro-Box/releases/latest) and unzip it.
 2. Move **MacroBox.app** to Applications and open it.
 3. MacroBox isn't notarized yet, so macOS blocks the first launch. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. (Or in Terminal: `xattr -dr com.apple.quarantine /Applications/MacroBox.app`.)
 4. Want the command-line tool too? Unzip **macrobox-cli-x.y.z.zip**, put `macrobox` in `~/.local/bin` and run `xattr -d com.apple.quarantine ~/.local/bin/macrobox`.
@@ -44,8 +44,8 @@ The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolut
 ### Build from source
 
 ```bash
-git clone https://github.com/va1bhav3/macrobox.git
-cd macrobox
+git clone https://github.com/va1bhav3/Macro-Box.git
+cd Macro-Box
 ./scripts/build-app.sh --install
 ```
 
