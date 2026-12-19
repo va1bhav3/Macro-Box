@@ -6,3 +6,4 @@ build/
 .swiftpm/
 gpufix/probe
 gpufix/*.dylib
+gpufix/stress

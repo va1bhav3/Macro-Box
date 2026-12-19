@@ -135,6 +135,31 @@ static void h_newPSOasyncRefl(id self, SEL _cmd, MTLRenderPipelineDescriptor *d,
     ((void (*)(id, SEL, id, MTLPipelineOption, id))o_newPSOasyncRefl)(self, _cmd, d, o, ^(id p, id r, NSError *err) { attachStrides(p, vd); done(p, r, err); });
 }
 
+// ---------- crash guard: empty-chunk assert in -[AppleParavirtCommandBuffer endCurrentChunk] ----------
+// The driver asserts (and aborts the app) if a command-buffer segment is split while its
+// current chunk is still empty: "Assertion failed: (_commandCurrentStorage.currentOffset)".
+// splitWithNewSegment: is the only caller that hits this. When the chunk is empty we close it
+// as a zero-length chunk ourselves and hide it from endCurrentChunk, which then just returns.
+typedef struct { void *resource; char *bufferPointer; uint64_t size; uint32_t currentOffset; } MBStorageEntry;
+typedef struct { uint32_t a, len; } MBExecChunk;
+static ptrdiff_t gStorageOff = -1, gChunkOff = -1;
+static IMP o_split;
+static unsigned long gGuarded;
+static void h_split(id self, SEL _cmd, BOOL continuation) {
+    if (gStorageOff >= 0 && gChunkOff >= 0) {
+        MBStorageEntry *st = (MBStorageEntry *)((char *)(__bridge void *)self + gStorageOff);
+        MBExecChunk *chunk = *(MBExecChunk **)((char *)(__bridge void *)self + gChunkOff);
+        if (st->bufferPointer && st->currentOffset == 0) {
+            if (chunk) chunk->len = 0;
+            *(uint32_t *)st->bufferPointer = 0;
+            st->bufferPointer = NULL;            // endCurrentChunk now logs and returns instead of aborting
+            ++gGuarded;
+            logf_("MBGPUFix: prevented empty-chunk crash #%lu\n", gGuarded);
+        }
+    }
+    ((void (*)(id, SEL, BOOL))o_split)(self, _cmd, continuation);
+}
+
 static IMP swap(Class c, SEL s, IMP n) {
     Method m = class_getInstanceMethod(c, s);
     if (!m) { logf_("MBGPUFix: %s lacks %s\n", class_getName(c), sel_getName(s)); return NULL; }
@@ -143,6 +168,11 @@ static IMP swap(Class c, SEL s, IMP n) {
 
 __attribute__((constructor)) static void MBGPUFixInit(void) {
     @autoreleasepool {
+        // Only patch the processes we mean to (default: Roblox). When loaded through
+        // a session-wide DYLD_INSERT_LIBRARIES, every other app just ignores us.
+        const char *procs = getenv("MBGPUFIX_PROCS");
+        NSArray *allow = [@(procs ? procs : "RobloxPlayer") componentsSeparatedByString:@","];
+        if (![allow containsObject:@(getprogname())] && ![allow containsObject:@"*"]) return;
         const char *lp = getenv("MBGPUFIX_LOG");
         gLog = fopen(lp ? lp : "/tmp/mbgpufix.log", "a");
         id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
@@ -169,6 +199,13 @@ __attribute__((constructor)) static void MBGPUFixInit(void) {
         o_newPSOrefl = swap(dc, @selector(newRenderPipelineStateWithDescriptor:options:reflection:error:), (IMP)h_newPSOrefl);
         o_newPSOasync = swap(dc, @selector(newRenderPipelineStateWithDescriptor:completionHandler:), (IMP)h_newPSOasync);
         o_newPSOasyncRefl = swap(dc, @selector(newRenderPipelineStateWithDescriptor:options:completionHandler:), (IMP)h_newPSOasyncRefl);
+        Class cbc = object_getClass(cb);
+        Ivar iv1 = class_getInstanceVariable(cbc, "_commandCurrentStorage"), iv2 = class_getInstanceVariable(cbc, "_currentChunk");
+        if (iv1 && iv2 && class_getInstanceMethod(cbc, @selector(splitWithNewSegment:))) {
+            gStorageOff = ivar_getOffset(iv1); gChunkOff = ivar_getOffset(iv2);
+            o_split = swap(cbc, @selector(splitWithNewSegment:), (IMP)h_split);
+            logf_("MBGPUFix: crash guard on %s (storage@%td chunk@%td)\n", class_getName(cbc), gStorageOff, gChunkOff);
+        }
         logf_("MBGPUFix: active in pid %d (%s), encoder %s, device %s\n", getpid(), getprogname(), class_getName(ec), class_getName(dc));
     }
 }
