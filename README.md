@@ -12,8 +12,6 @@ Game macros on macOS take over your mouse and keyboard: they bring the game to t
 
 The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolution Macro**, but nothing in MacroBox is specific to either.
 
-> 📸 _Demo GIF goes here: menu bar → Start VM → macro farming in the hidden Mac while the host types in another app._
-
 ## Features
 
 - 🖥️ Menu bar app: Start / Stop, show or hide the VM window, "Keep Mac awake", open the shared folder
