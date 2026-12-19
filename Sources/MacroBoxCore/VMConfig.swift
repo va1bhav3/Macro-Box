@@ -99,7 +99,7 @@ public enum MacroBoxError: LocalizedError {
         case .bundleMissing(let u): return "No VM found at \(u.path). Create one first with `macrobox create`."
         case .unsupportedHost(let m): return m
         case .guestTooNew(let guest, let host):
-            return "This restore image is macOS \(guest), but this Mac runs macOS \(host). A virtual Mac cannot run a newer macOS than its host. Use an image for macOS \(host) or older, or update this Mac."
+            return "This restore image is macOS \(guest), but this Mac runs macOS \(host). MacroBox installs macOS \(host) or older. Use an older image, then update the VM with Software Update inside it, which can take it past this Mac's version."
         case .notMacOSRestoreImage: return "That file is not a usable macOS restore image (.ipsw) for this Mac."
         case .importFailed(let m): return "Import failed: \(m)"
         case .vmFailed(let m): return m

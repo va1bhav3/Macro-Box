@@ -1,6 +1,8 @@
 // probe: draws one triangle using drawIndexedPrimitives with a given baseVertex and
 // reports whether the expected pixels got colored. Reproduces the Apple Paravirtual
 // device bug (baseVertex > 65535 draws garbage / nothing).
+// Build: clang -fobjc-arc -framework Metal -framework Foundation 06-gpu-basevertex-probe.m -o /tmp/probe
+// Run:   /tmp/probe 65535   then   /tmp/probe 65536
 #import <Metal/Metal.h>
 #import <Foundation/Foundation.h>
 #include <stdio.h>

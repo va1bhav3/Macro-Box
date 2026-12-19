@@ -47,7 +47,7 @@ scripts/build-app.sh     builds, bundles and ad-hoc signs with the entitlement
 ## Install flow
 
 1. `VZMacOSRestoreImage.load(from:)` (local .ipsw) or `fetchLatestSupported` + download.
-2. Refuse images newer than the host. Virtualization can't install them, and the error otherwise is cryptic.
+2. Refuse images newer than the host, with a clear message instead of a cryptic installer error. Once installed, a VM can be updated past its host with Software Update inside it (tested: a macOS 27.3 guest on a 15.8.5 host).
 3. `mostFeaturefulSupportedConfiguration` gives the hardware model and minimum CPU/RAM.
 4. Write identity files, create the aux storage and sparse disk, then run `VZMacOSInstaller` with KVO on `progress.fractionCompleted`.
 5. On failure the half-made bundle is deleted.
