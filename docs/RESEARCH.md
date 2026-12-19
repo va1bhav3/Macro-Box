@@ -79,21 +79,34 @@ Apple's Virtualization.framework (here via UTM; MacroBox now does it natively):
 
 | Setting | Value | Why |
 |---|---|---|
-| Guest | macOS 15.6.1 (`UniversalMac_15.6.1_24G90_Restore.ipsw` from updates.cdn-apple.com) | The only image Apple currently signs (27.3) is newer than the 15.8 host; a VM can't run a newer macOS than its host. Older images install fine. |
+| Guest | macOS 15.6.1 (`UniversalMac_15.6.1_24G90_Restore.ipsw` from updates.cdn-apple.com) | The only image Apple currently signs (27.3) is newer than the 15.8 host, and MacroBox only installs images up to the host's version. Older images install fine. Section 8: the VM can be updated past the host afterwards. |
 | CPU / RAM / disk | 4 / 6 GB / 64 GB sparse | |
 | Display | 1920×1080 @ 80 ppi | Low ppi = non-Retina, which the macro requires |
 
 Results:
 
 - Roblox installs and **runs in the VM**; no anti-VM block. Bee Swarm loads.
-- Rendering has visible glitches (character model, some textures) from Apple's paravirtualized GPU, even at the lowest quality. HUD, fields and hives (what the macro reads) look right.
+- Rendering has visible glitches (stretched models) from Apple's paravirtualized GPU, even at the lowest quality. HUD, fields and hives (what the macro reads) look right. Cause and fix in section 8.
 - Revolution Macro runs inside the VM, gathers, and keeps going while the owner uses the Mac normally. Cursor and keyboard never taken.
-- **Occasional Roblox crashes.** The crash report shows `SIGABRT` from an assertion inside `AppleParavirtGPUMetalIOGPUFamily`, the guest's virtual-GPU Metal driver, called from Roblox's render loop on the main thread. It isn't memory pressure or the host being overloaded. It's a bug or missing feature in Apple's paravirtual GPU that Roblox's Metal renderer hits now and then (guest 15.6.1 on a 15.8 host). Mitigations: a macro that relaunches the game; keeping the guest's macOS updated within its major version, since the guest half of the driver ships with the guest OS; and, untested, newer host and guest macOS versions. Roblox's own frame-rate setting can't go below 60, so a lower frame cap isn't an easy lever.
+- **Roblox crashes.** The crash report shows `SIGABRT` from an assertion inside `AppleParavirtGPUMetalIOGPUFamily`, the guest's virtual-GPU Metal driver, called from Roblox's render loop. It isn't memory pressure or the host being overloaded. Cause and fix in section 8.
 - Host cost: the VM process used ~1.5 CPU cores and 6.2 GB; system memory stayed at ~40% free.
+
+## 8. The virtual GPU's two bugs, and the fix
+
+With the macro running for hours, two problems showed up. Both were inside Apple's paravirtual GPU driver, whose guest half ships with the VM's macOS.
+
+**Stretched models.** Some objects (other players, NPCs and bees, all animated models) were stretched across the screen, while scenery was fine. Graphics quality made no difference. Roblox's log in the VM says `Metal renderer: Apple Paravirtual device ... isAppleGPU 0`, so it takes its non-Apple-GPU render path. A minimal repro, [`research/06-gpu-basevertex-probe.m`](../research/06-gpu-basevertex-probe.m), draws one triangle with `drawIndexedPrimitives(baseVertex:)`. In a macOS 15.8.4 VM it draws correctly up to `baseVertex` 65535 and wrong from 65536; on the host it's always right. The driver keeps only 16 bits of `baseVertex`, so models stored far into a big vertex buffer fetch the wrong vertices.
+
+**Crashes every few minutes.** Every crash report had the same `SIGABRT`: `Assertion failed: (_commandCurrentStorage.currentOffset), function -[AppleParavirtCommandBuffer endCurrentChunk]`. Tracing the driver's machine code gave the path `renderCommandEncoderWithDescriptor:` → `writeSegmentHeader` → `getCommandBufferBytes:` → `splitWithNewSegment:` → `endCurrentChunk`, which asserts when a command-buffer segment is split while its current chunk is still empty. It's timing-dependent, so it scales with frames drawn: with Roblox capped at 30 FPS one run lasted about 8 minutes, versus 2 to 6 at 60. Other apps hit the same assertion in macOS VMs ([VoLum #39](https://github.com/guitarlum/VoLum/pull/39), [Nocturne #272](https://github.com/RYUTAONO-lab0929/Nocturne/issues/272)). [`research/07-gpu-empty-chunk-stress.m`](../research/07-gpu-empty-chunk-stress.m) exercises that code path.
+
+What didn't help: lower graphics quality, more CPU cores, faster screen capture, a minor guest update (15.6.1 to 15.8.4), and hidden host-side `ParavirtualizedGraphics` switches. Rewriting the affected draws inside the game would work around both bugs, but it means modifying the game client, which MacroBox doesn't do.
+
+**What fixed both:** updating the VM from macOS 15.8.4 to macOS 27.3 with Software Update inside the VM, while the Mac stayed on macOS 15 (15.8.5 beta). That surprised me: MacroBox won't *install* a newer macOS than the host, but a VM can be *updated* past it, and the guest half of the GPU driver comes with the guest. After the update there were no stretched models and no crashes, and the macro farmed while the Mac stayed fully usable.
 
 ## What I learned
 
 1. **Input on macOS is per session, not per app.** You can aim keyboard events at a process, but the pointer and click routing belong to the WindowServer session, and games read them from there.
 2. **TCC follows the "responsible" process.** Granting Accessibility to the app you see isn't enough if a helper binary actually posts the events.
 3. **Virtual displays are global hardware to WindowServer.** They show up in whichever session owns the physical console, which is why per-user virtual monitors fail in background sessions.
-4. **The clean fix is isolation, not trickery.** A VM gives the macro a whole computer: its own pointer, focus and display. The cost is GPU fidelity and ~6 GB of RAM.
+4. **The clean fix is isolation, not trickery.** A VM gives the macro a whole computer: its own pointer, focus and display. The cost is ~6 GB of RAM and, on older macOS, GPU fidelity.
+5. **Check the platform before working around it.** Both GPU bugs lived in Apple's driver. A 60-line repro proved the first one in minutes, and updating the VM's macOS fixed both.

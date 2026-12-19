@@ -1,5 +1,7 @@
 // stress: hammers command-buffer segment splitting (many encoders, varied inline data)
 // to reproduce the paravirtual driver's empty-chunk assert.
+// Build: clang -fobjc-arc -framework Metal -framework Foundation 07-gpu-empty-chunk-stress.m -o /tmp/stress
+// Run:   /tmp/stress 60   (seconds)
 #import <Metal/Metal.h>
 #import <Foundation/Foundation.h>
 #include <stdlib.h>
