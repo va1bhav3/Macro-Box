@@ -45,6 +45,11 @@ public final class VMRunner: NSObject, ObservableObject, VZVirtualMachineDelegat
             throw MacroBoxError.vmFailed("macOS is not installed in this VM yet.")
         }
         config = try bundle.loadConfig()
+        if config.macAddress == nil {
+            // Pin a MAC so the guest's IP (and SSH host entry) stays the same across restarts.
+            config.macAddress = VZMACAddress.randomLocallyAdministered().string
+            try bundle.save(config)
+        }
         state = .starting
         do {
             let cfg = try VMFactory.makeConfiguration(for: bundle, config: config)

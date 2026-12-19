@@ -37,6 +37,9 @@ public enum VMFactory {
         // at the bridge address (usually 192.168.64.1).
         let net = VZVirtioNetworkDeviceConfiguration()
         net.attachment = VZNATNetworkDeviceAttachment()
+        if let mac = config.macAddress.flatMap(VZMACAddress.init(string:)) {
+            net.macAddress = mac
+        }
         vm.networkDevices = [net]
 
         // Input. The guest gets its OWN keyboard and pointer, which is the whole point:

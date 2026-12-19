@@ -11,6 +11,9 @@ public struct VMConfig: Codable, Equatable, Sendable {
     public var audioOutput: Bool
     /// Free-form note about where the VM came from (e.g. "imported from UTM").
     public var origin: String?
+    /// Fixed network MAC address, so the VM keeps the same IP across restarts.
+    /// Generated on first start if missing.
+    public var macAddress: String?
 
     public struct Display: Codable, Equatable, Sendable {
         public var width: Int
@@ -34,7 +37,8 @@ public struct VMConfig: Codable, Equatable, Sendable {
         display: Display = Display(),
         shareFolder: Bool = true,
         audioOutput: Bool = true,
-        origin: String? = nil
+        origin: String? = nil,
+        macAddress: String? = nil
     ) {
         self.name = name
         self.cpuCount = cpuCount
@@ -44,6 +48,7 @@ public struct VMConfig: Codable, Equatable, Sendable {
         self.shareFolder = shareFolder
         self.audioOutput = audioOutput
         self.origin = origin
+        self.macAddress = macAddress
     }
 
     /// min(4, host cores - 2), but at least 2.

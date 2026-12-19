@@ -53,7 +53,8 @@ public enum UTMImporter {
             display: .init(width: (d?["WidthPixels"] as? Int) ?? 1920,
                            height: (d?["HeightPixels"] as? Int) ?? 1080,
                            pixelsPerInch: (d?["PixelsPerInch"] as? Int) ?? 80),
-            origin: "imported from UTM: \(utmURL.lastPathComponent)")
+            origin: "imported from UTM: \(utmURL.lastPathComponent)",
+            macAddress: (plist["Network"] as? [[String: Any]])?.first?["MacAddress"] as? String)
 
         try Paths.ensureDirectories()
         let bundle = VMBundle(name: vmName)
