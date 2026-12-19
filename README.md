@@ -27,10 +27,12 @@ The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolut
 ## Requirements
 
 - Mac with **Apple silicon** (M1 or later)
-- **macOS 13 Ventura or later** (tested on 15.8)
+- **macOS 13 Ventura or later**
 - **For Roblox and other 3D games: update the VM to the newest macOS** with Software Update inside it. Your own Mac can stay where it is. In a macOS 15 VM, Apple's virtual GPU driver stretched some 3D models across the screen and crashed Roblox every few minutes; updating the VM to macOS 27.3 fixed both, with the Mac still on macOS 15.8.5 ([details](docs/RESEARCH.md#8-the-virtual-gpus-two-bugs-and-the-fix)).
 - **16 GB RAM recommended** (the VM uses ~6 GB), and **~60 GB free disk**
 - Xcode Command Line Tools: `xcode-select --install`
+
+**Verified setup:** 16-inch MacBook Pro (M1 Pro, 16 GB) on macOS 15.8.5 (developer beta), running a macOS 27.3 VM with 6 cores, 8 GB of RAM and a 1920×1080 non-Retina display. Revolution Macro farmed Bee Swarm Simulator in it for 5+ hours overnight with no crashes or graphics bugs.
 
 ## Install
 
