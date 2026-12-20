@@ -2,7 +2,7 @@
 
 **Goal:** run a Roblox macro (Bee Swarm Simulator + Revolution Macro) all day on a MacBook *while the owner keeps using the same Mac*. The macro must never move the real cursor, type into other apps, or need the game window in front.
 
-**Test machine:** MacBook Pro M1 Pro, 16 GB, macOS Sequoia 15.8. Roblox 0.751, Revolution Macro 0.9d-hotfix3. All tests used an alt account.
+**Test machine:** MacBook Pro M1 Pro, 16 GB, macOS Sequoia 15.8 (later 15.8.5, see section 8). Roblox 0.751, Revolution Macro 0.9d-hotfix3. All tests used an alt account.
 
 The short version: macOS gives every login session exactly **one** pointer and keyboard focus, and Roblox only accepts mouse input from that pointer. Every trick that stays inside your login session eventually has to borrow it. A virtual machine has its own pointer, its own display and its own focus, so nothing is shared.
 
@@ -16,7 +16,7 @@ The short version: macOS gives every login session exactly **one** pointer and k
 - **Capture:** ScreenCaptureKit (`SCStream`) or legacy `CGWindowListCreateImage`.
 - **Virtual monitor:** a bundled helper (`VDPreview`) that uses the private `CGVirtualDisplay` API to create a 1920×1080 non-Retina screen and moves Roblox onto it. The macro **refuses to run on a Retina display** without it ("Non-Retina Display Required").
 
-Settings (`settings.yaml`) only cover gameplay. There is no "background input" option.
+Its settings (`settings.yaml`) have no "background input" option.
 
 ## 2. Background keyboard input: works
 
@@ -40,7 +40,7 @@ Settings (`settings.yaml`) only cover gameplay. There is no "background input" o
 
 | # | Method | Swing | Pollen |
 |---|---|---|---|
-| 1 | `postToPid` mouse down/up at window centre, no extra fields | no | 12/200 → 12/200 |
+| 1 | `postToPid` mouse down/up at window center, no extra fields | no | 12/200 → 12/200 |
 | 2 | + `mouseMoved` first, field 91/92 (window under pointer) = window number, clickState 1, target PID | no | unchanged |
 | 3 | + private fields 51 (window number) and 58 (=1), `CGEventSetWindowLocation` window-local point | no | unchanged |
 | 4 | Variant 3 held for 2 s (Bee Swarm swings continuously while held) | no | unchanged |
@@ -68,12 +68,12 @@ and `research/03-list-displays.swift`, run in the *owner's* session, listed the 
 
 Switching the physical console to the macro user lets the virtual monitor work. After switching back:
 
-- 12:45–12:48: Roblox kept rendering (60–100% CPU), the macro kept working, the owner's cursor was never touched. ✅
+- 12:45–12:48: Roblox kept rendering (60–100% CPU), the macro kept working, the owner's cursor was never touched.
 - From 12:48: the macro hit a game-side failure (new account, "claim hive" detection), restarted Roblox, and every relaunch **in the background session** died within seconds at ~150 MB ("could not find a display"). The background session has no display to give a new Roblox window.
 
 So FUS works only as long as nothing ever needs to (re)open a window, which a long-running macro always eventually does.
 
-## 7. Virtual machine: works ✅
+## 7. Virtual machine: works
 
 Apple's Virtualization.framework (here via UTM; MacroBox now does it natively):
 
@@ -101,7 +101,7 @@ With the macro running for hours, two problems showed up. Both were inside Apple
 
 What didn't help: lower graphics quality, more CPU cores, faster screen capture, a minor guest update (15.6.1 to 15.8.4), and hidden host-side `ParavirtualizedGraphics` switches. Rewriting the affected draws inside the game would work around both bugs, but it means modifying the game client, which MacroBox doesn't do.
 
-**What fixed both:** updating the VM from macOS 15.8.4 to macOS 27.3 with Software Update inside the VM, while the Mac stayed on macOS 15 (15.8.5 beta). That surprised me: MacroBox won't *install* a newer macOS than the host, but a VM can be *updated* past it, and the guest half of the GPU driver comes with the guest. After the update there were no stretched models and no crashes, and the macro farmed while the Mac stayed fully usable.
+**What fixed both:** updating the VM from macOS 15.8.4 to macOS 27.3 with Software Update inside the VM. The Mac stayed on macOS 15 (it got a minor update to the 15.8.5 beta around the same time), and both bugs are in the guest half of the driver, which comes with the VM's macOS. That surprised me: MacroBox won't *install* a newer macOS than the host, but a VM can be *updated* past it. After the update there were no stretched models and no crashes, and the macro farmed while the Mac stayed fully usable.
 
 ## What I learned
 

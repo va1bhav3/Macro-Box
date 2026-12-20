@@ -24,20 +24,28 @@ public final class VMInstaller {
     /// Loads an image and checks it can run on this host. Returns the image and the configuration requirements.
     public static func inspect(ipsw: URL) async throws -> (VZMacOSRestoreImage, VZMacOSConfigurationRequirements) {
         let image = try await VZMacOSRestoreImage.image(from: ipsw)
-        let host = hostVersion
-        let guest = image.operatingSystemVersion
-        if (guest.majorVersion, guest.minorVersion) > (host.majorVersion, host.minorVersion) {
-            throw MacroBoxError.guestTooNew(guest: guest.short, host: host.short)
-        }
+        try ensureNotNewerThanHost(image.operatingSystemVersion)
         guard let req = image.mostFeaturefulSupportedConfiguration, req.hardwareModel.isSupported else {
             throw MacroBoxError.notMacOSRestoreImage
         }
         return (image, req)
     }
 
-    /// Asks Apple for the newest restore image this Mac supports and downloads it to the cache.
+    /// Throws `guestTooNew` if `guest` is a newer macOS than this Mac runs.
+    /// Virtualization.framework can't install a newer macOS than the host.
+    public nonisolated static func ensureNotNewerThanHost(_ guest: OperatingSystemVersion) throws {
+        let host = hostVersion
+        if (guest.majorVersion, guest.minorVersion) > (host.majorVersion, host.minorVersion) {
+            throw MacroBoxError.guestTooNew(guest: guest.short, host: host.short)
+        }
+    }
+
+    /// Asks Apple for its newest restore image and downloads it to the cache.
+    /// Apple may offer a newer macOS than this Mac runs, so the version is checked
+    /// before the multi-gigabyte download starts, not after.
     public static func downloadLatestSupported(progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let image = try await VZMacOSRestoreImage.latestSupported
+        try ensureNotNewerThanHost(image.operatingSystemVersion)
         let dest = Paths.ipswCache.appendingPathComponent(image.url.lastPathComponent)
         if FileManager.default.fileExists(atPath: dest.path) { return dest }
         try Paths.ensureDirectories()

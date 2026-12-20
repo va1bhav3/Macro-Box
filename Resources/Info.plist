@@ -7,7 +7,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>MacroBox</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.macrobox.MacroBox</string>
+	<string>io.github.va1bhav3.MacroBox</string>
 	<key>CFBundleExecutable</key>
 	<string>MacroBox</string>
 	<key>CFBundlePackageType</key>
@@ -24,6 +24,6 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>MIT License</string>
+	<string>© 2026 Vaibhav Vuppala. MIT License.</string>
 </dict>
 </plist>

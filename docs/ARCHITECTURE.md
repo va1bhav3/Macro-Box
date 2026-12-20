@@ -47,7 +47,7 @@ scripts/build-app.sh     builds, bundles and ad-hoc signs with the entitlement
 ## Install flow
 
 1. `VZMacOSRestoreImage.load(from:)` (local .ipsw) or `fetchLatestSupported` + download.
-2. Refuse images newer than the host, with a clear message instead of a cryptic installer error. Once installed, a VM can be updated past its host with Software Update inside it (tested: a macOS 27.3 guest on a 15.8.5 host).
+2. Refuse images newer than the host, with a clear message instead of a cryptic installer error. For Apple's newest image this check runs before the download, since Apple may offer a newer macOS than the host runs. Once installed, a VM can be updated past its host with Software Update inside it (tested: a macOS 27.3 guest on a 15.8.5 host).
 3. `mostFeaturefulSupportedConfiguration` gives the hardware model and minimum CPU/RAM.
 4. Write identity files, create the aux storage and sparse disk, then run `VZMacOSInstaller` with KVO on `progress.fractionCompleted`.
 5. On failure the half-made bundle is deleted.
@@ -64,10 +64,10 @@ While running, an `IOPMAssertion` (`PreventUserIdleSystemSleep`) keeps the Mac a
 
 ## Signing
 
-Virtualization requires the `com.apple.security.virtualization` entitlement. Ad-hoc signing (`codesign --sign -`) is enough to run locally. Distributing a prebuilt binary to other people would need a Developer ID and notarization, so v0.1 is build-from-source.
+Virtualization requires the `com.apple.security.virtualization` entitlement. Ad-hoc signing (`codesign --sign -`) is enough to run it. Release downloads are ad-hoc signed too, so macOS asks each user to approve the first launch (System Settings › Privacy & Security › Open Anyway). A Developer ID signature and notarization would remove that step.
 
 ## Gotchas
 
-**Black VM window (fixed in 0.1.1).** The first CLI version started the VM from a Swift `Task` on the main actor and then called `NSApplication.run()` *inside* that task. The guest booted (it answered pings), but the window stayed black and Ctrl-C/`macrobox stop` did nothing. The main dispatch queue is serial: while one block (our task) is running on it, a nested run loop can't drain it. Virtualization.framework delivers display updates and VM callbacks on the main queue, so nothing arrived. Fix: start `NSApplication.run()` at top level first, then do all VM work from main-actor tasks scheduled onto the running app. Rule: never block or nest a run loop inside main-actor work in a VZ app.
+**Black VM window (fixed before 0.1.0).** The first CLI version started the VM from a Swift `Task` on the main actor and then called `NSApplication.run()` *inside* that task. The guest booted (it answered pings), but the window stayed black and Ctrl-C/`macrobox stop` did nothing. The main dispatch queue is serial: while one block (our task) is running on it, a nested run loop can't drain it. Virtualization.framework delivers display updates and VM callbacks on the main queue, so nothing arrived. Fix: start `NSApplication.run()` at top level first, then do all VM work from main-actor tasks scheduled onto the running app. Rule: never block or nest a run loop inside main-actor work in a VZ app.
 
 **Imported VMs are copies.** `import-utm` makes an APFS clone. From then on the MacroBox copy and the UTM original change independently (separate disks, separate game installs and settings). Use one or the other, and delete the one you don't use to get the disk space back.
