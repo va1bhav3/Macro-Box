@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.1.0 (2026-12-18)
+## Unreleased
+
+- Checks Apple's newest macOS image against your Mac's version before downloading it, instead of after the download.
+- The app's bundle identifier is now `io.github.va1bhav3.MacroBox`.
+
+## 0.1.0 (2026-12-19)
 
 First release.
 
@@ -11,4 +16,4 @@ First release.
 - `~/MacroBox Shared` appears inside the VM as **My Shared Files**.
 - Imports existing UTM (Apple backend) macOS VMs as instant APFS clones.
 - Unit tests, CI on Apple silicon, and automated releases.
-- Documented: Roblox crashes in the VM come from an assertion in Apple's paravirtual GPU driver, with mitigations.
+- Documented two bugs in Apple's virtual GPU driver behind stretched models and Roblox crashes in the VM, and the fix: update the VM's macOS.

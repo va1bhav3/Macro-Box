@@ -3,7 +3,7 @@
 [![CI](https://github.com/va1bhav3/Macro-Box/actions/workflows/ci.yml/badge.svg)](https://github.com/va1bhav3/Macro-Box/actions/workflows/ci.yml)
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
 ![Apple silicon](https://img.shields.io/badge/Apple%20silicon-required-555)
-![Swift](https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white)
+![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Run a game macro in its own hidden Mac, so you can keep using yours.**
@@ -14,21 +14,20 @@ The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolut
 
 ## Features
 
-- 🖥️ Menu bar app: Start / Stop, show or hide the VM window, "Keep Mac awake", open the shared folder
-- 🧰 `macrobox` command-line tool: `create`, `run [--headless]`, `stop`, `info`, `list`, `import-utm`, `check-ipsw`
-- 🍏 Installs a clean copy of macOS from Apple's own restore image, with progress
-- 🔲 A fixed **1920×1080 non-Retina** virtual screen (many macro tools refuse Retina)
-- 📁 `~/MacroBox Shared` shows up inside the VM as **My Shared Files**, for moving apps in
-- 🔁 Import an existing UTM macOS VM without touching the original
-- 0️⃣ No third-party dependencies; builds with just the Xcode Command Line Tools
+- Menu bar app: start and stop the VM, show or hide its window, keep the Mac awake, open the shared folder
+- `macrobox` command-line tool: `create`, `run [--headless]`, `stop`, `info`, `list`, `import-utm`, `check-ipsw`
+- Installs a clean copy of macOS from Apple's own restore image, with progress
+- A fixed **1920×1080 non-Retina** virtual screen (many macro tools refuse Retina)
+- `~/MacroBox Shared` shows up inside the VM as **My Shared Files**, for moving apps in
+- Imports an existing UTM macOS VM without touching the original
+- No third-party dependencies; builds with just the Xcode Command Line Tools
 
 ## Requirements
 
 - Mac with **Apple silicon** (M1 or later)
 - **macOS 13 Ventura or later**
-- **For Roblox and other 3D games: update the VM to the newest macOS** with Software Update inside it. Your own Mac can stay where it is. In a macOS 15 VM, Apple's virtual GPU driver stretched some 3D models across the screen and crashed Roblox every few minutes; updating the VM to macOS 27.3 fixed both, with the Mac still on macOS 15.8.5 ([details](docs/RESEARCH.md#8-the-virtual-gpus-two-bugs-and-the-fix)).
-- **16 GB RAM recommended** (the VM uses ~6 GB), and **~60 GB free disk**
-- Xcode Command Line Tools: `xcode-select --install`
+- **For Roblox and other 3D games: update the VM to the newest macOS** with Software Update inside it. Your own Mac most likely doesn't need updating, because both bugs are in the VM's copy of macOS. In a macOS 15 VM, Apple's virtual GPU driver stretched some 3D models across the screen and crashed Roblox every few minutes; updating the VM to macOS 27.3 fixed both, with the Mac on macOS 15.8.5 ([details](docs/RESEARCH.md#8-the-virtual-gpus-two-bugs-and-the-fix)).
+- **16 GB RAM recommended** (the VM uses 6 GB by default), and **~60 GB free disk**
 
 **Verified setup:** 16-inch MacBook Pro (M1 Pro, 16 GB) on macOS 15.8.5 (developer beta), running a macOS 27.3 VM with 6 cores, 8 GB of RAM and a 1920×1080 non-Retina display. Revolution Macro farmed Bee Swarm Simulator in it for 5+ hours overnight with no crashes or graphics bugs.
 
@@ -38,7 +37,7 @@ The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolut
 
 1. Grab **MacroBox-x.y.z.zip** from the [latest release](https://github.com/va1bhav3/Macro-Box/releases/latest) and unzip it.
 2. Move **MacroBox.app** to Applications and open it.
-3. MacroBox isn't notarized yet, so macOS blocks the first launch. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. (Or in Terminal: `xattr -dr com.apple.quarantine /Applications/MacroBox.app`.)
+3. MacroBox isn't notarized (that needs a paid Apple Developer account), so macOS blocks the first launch. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. (Or in Terminal: `xattr -dr com.apple.quarantine /Applications/MacroBox.app`.)
 4. Want the command-line tool too? Unzip **macrobox-cli-x.y.z.zip**, put `macrobox` in `~/.local/bin` and run `xattr -d com.apple.quarantine ~/.local/bin/macrobox`.
 
 ### Build from source
@@ -49,22 +48,22 @@ cd Macro-Box
 ./scripts/build-app.sh --install
 ```
 
-That builds and ad-hoc signs `MacroBox.app` into `~/Applications` and the `macrobox` tool into `~/.local/bin`. Only the Xcode Command Line Tools are needed.
+That builds and ad-hoc signs `MacroBox.app` into `~/Applications` and the `macrobox` tool into `~/.local/bin`. It needs only the Xcode Command Line Tools (`xcode-select --install`).
 
 ## First-time setup
 
-### 1. Create the virtual Mac (about 20 minutes, mostly downloading)
+### 1. Create the virtual Mac (20 to 40 minutes, depending on your internet speed)
 
-Open **MacroBox** from `~/Applications`. A box icon appears in the menu bar. Choose **Create New VM…** › **Create**.
+Open **MacroBox**. It shows up in the menu bar with a box icon. Choose **Create New VM…** › **Create**. MacroBox downloads macOS from Apple (over 15 GB) and installs it.
 
 Or from Terminal:
 
 ```bash
-macrobox create                       # downloads the newest macOS this Mac supports, from Apple
+macrobox create                       # downloads Apple's newest macOS image
 macrobox create --ipsw ~/Downloads/UniversalMac_15.6.1_24G90_Restore.ipsw --cpus 4 --memory 6144
 ```
 
-> MacroBox only **installs** macOS up to your Mac's version. If Apple's newest image is newer, MacroBox tells you: pass an older image with `--ipsw` (`macrobox check-ipsw <file>` checks one first). Once the VM is set up, **update it with Software Update inside the VM**. That can take it past your Mac's version, and games need it (see Requirements).
+> MacroBox only **installs** macOS up to your Mac's version. If Apple's newest image is newer, MacroBox tells you before downloading it. Download an older `.ipsw` (sites like ipsw.me list Apple's download links) and pick it with **Choose .ipsw…** in the Create window, or pass it with `--ipsw` (`macrobox check-ipsw <file>` checks one first). Once the VM is set up, **update it with Software Update inside the VM**. That can take it past your Mac's version, and games need it (see Requirements).
 
 Already have a macOS VM in UTM? `macrobox import-utm ~/Library/Containers/com.utmapp.UTM/Data/Documents/<VM>.utm` clones it. The original isn't modified. After importing, the two copies are independent: use one (and delete the other to free space).
 
@@ -73,14 +72,17 @@ Already have a macOS VM in UTM? `macrobox import-utm ~/Library/Containers/com.ut
 Start the VM (menu bar › **Start VM**, then **Show / Hide Window**) and:
 
 1. Go through macOS Setup Assistant. Choose **Set up as new**, skip the Apple Account, and create a local user.
-2. Install your game. For Roblox: Safari › roblox.com › sign in › Download and Install.
-3. Copy your macro in. Put the app in `~/MacroBox Shared` on your Mac, then drag it from **Finder › My Shared Files** into Applications in the VM.
-4. In the VM's **System Settings › Privacy & Security**, give the macro **Accessibility** and **Screen & System Audio Recording**.
-5. Start the macro, then **hide the window**. The VM keeps running; your Mac is yours again.
+2. Update macOS in **System Settings › General › Software Update** until it's on the newest version. Roblox and other 3D games need this (see Requirements).
+3. Install your game. For Roblox: Safari › roblox.com › sign in › Download and Install.
+4. Copy your macro in. Put the app in `~/MacroBox Shared` on your Mac, then drag it from **Finder › My Shared Files** into Applications in the VM.
+5. In the VM's **System Settings › Privacy & Security**, give the macro **Accessibility** and **Screen & System Audio Recording**.
+6. Start the macro, then **hide the window**. The VM keeps running; your Mac is yours again.
 
 ## Day-to-day
 
-Menu bar › **Start VM** → macro starts inside → **Show / Hide Window** to check on it → **Stop VM** when done (MacroBox shuts macOS down cleanly).
+1. Menu bar › **Start VM**, then **Show / Hide Window**.
+2. Start your macro inside the VM and hide the window. Use **Show / Hide Window** any time to check on it.
+3. Menu bar › **Stop VM** when you're done. MacroBox asks macOS in the VM to shut down, and turns the VM off if it's still running after 30 seconds.
 
 ## Tips for long or overnight runs
 
@@ -93,13 +95,13 @@ Menu bar › **Start VM** → macro starts inside → **Show / Hide Window** to 
 
 | Problem | Fix |
 |---|---|
-| Some 3D models are stretched across the screen | An older version of Apple's virtual GPU driver misreads some models (in Roblox: other players, NPCs and bees). Update the VM to the newest macOS with **Software Update** inside it (macOS 27.3 fixed it). Your Mac doesn't need updating. Lower graphics settings don't help. |
+| Some 3D models are stretched across the screen | An older version of Apple's virtual GPU driver misreads some models (in Roblox: other players, NPCs and bees). Update the VM to the newest macOS with **Software Update** inside it (macOS 27.3 fixed it). Updating your own Mac most likely isn't needed. Lower graphics settings don't help. |
 | Game crashes every few minutes ("quit unexpectedly") | Your Mac isn't overloaded. The game trips an assertion inside Apple's virtual GPU driver (`AppleParavirtCommandBuffer endCurrentChunk` in the crash report). Same fix: update the VM to the newest macOS with Software Update inside it. Until then, let your macro's reconnect reopen the game, and cap the game's frame rate lower if your macro offers it (fewer frames, fewer crashes). To stop the crash popup covering the game, run `defaults write com.apple.CrashReporter DialogType none` in the VM's Terminal (undo: `defaults delete com.apple.CrashReporter DialogType`). Details in [docs/RESEARCH.md](docs/RESEARCH.md#8-the-virtual-gpus-two-bugs-and-the-fix). |
 | "Non-Retina Display Required" in the macro | Keep the default 80 ppi display. Don't raise `pixelsPerInch` in `config.json`. |
 | Macro can't click or see the screen | Grant Accessibility and Screen Recording **inside the VM**, then restart the macro. |
-| `guestTooNew` error | Use a restore image no newer than your macOS (`--ipsw`), then update the VM from Software Update inside it. |
+| "This restore image is macOS …, but this Mac runs macOS …" | Pick an older image with **Choose .ipsw…** (or `--ipsw`), then update the VM with Software Update inside it. |
 | Mac feels slow | Lower memory/CPUs: edit `~/Library/Application Support/MacroBox/VMs/<name>.vm/config.json` while the VM is stopped. Close other heavy apps. |
-| "Only 2 VMs" error | macOS allows at most two macOS VMs at once. Quit other VM apps (UTM, Parallels). |
+| The VM won't start while another VM app is running | macOS runs at most two macOS VMs at a time. Quit UTM, Parallels or other VM apps. |
 
 ## Uninstall
 
@@ -113,7 +115,7 @@ swift test                   # unit tests (config validation, VM bundles, UTM im
 ./scripts/build-app.sh       # release build + ad-hoc signing into build/
 ```
 
-Every code change pushed to GitHub runs the tests and a signed build on an Apple silicon runner ([CI](.github/workflows/ci.yml)). Pushing a `v*` tag publishes a release with the zipped app ([release workflow](.github/workflows/release.yml)). Tests use [swift-testing](https://github.com/swiftlang/swift-testing), which ships with the Command Line Tools, and point MacroBox at a temporary folder, so they never touch your real VMs.
+Every code change pushed to `main`, and every pull request, runs the tests and a signed build on an Apple silicon runner ([CI](.github/workflows/ci.yml)). Pushing a `v*` tag publishes a release with the zipped app ([release workflow](.github/workflows/release.yml)). Tests use [swift-testing](https://github.com/swiftlang/swift-testing) and point MacroBox at a temporary folder, so they never touch your real VMs. Run `swift test` with Xcode 16 or later installed: with only the Command Line Tools, SwiftPM can fail to find the Testing framework ("no such module 'Testing'").
 
 ## How it works
 
