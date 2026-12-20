@@ -19,7 +19,8 @@ USAGE
   macrobox check-ipsw <path.ipsw>
 
 NOTES
-  * Without --ipsw, `create` downloads the newest macOS this Mac supports, from Apple.
+  * Without --ipsw, `create` downloads Apple's newest macOS image. If that is newer
+    than this Mac's macOS, download an older .ipsw and pass it with --ipsw.
   * The VM's screen is 1920x1080 and non-Retina by default (needed by many macro tools).
   * ~/MacroBox Shared appears inside the VM as "My Shared Files".
   * `run --recovery` boots the VM into macOS Recovery (Terminal is under Utilities).
@@ -83,7 +84,7 @@ func create(_ args: Args) async throws {
     if let p = args.options["--ipsw"] {
         ipsw = URL(fileURLWithPath: (p as NSString).expandingTildeInPath)
     } else {
-        print("Asking Apple for the newest macOS this Mac can virtualize…")
+        print("Asking Apple for its newest macOS image…")
         ipsw = try await VMInstaller.downloadLatestSupported { f in
             print("\rDownloading  \(bar(f))", terminator: ""); fflush(stdout)
         }
