@@ -4,8 +4,8 @@
 Screen Sharing.app refuses to connect to this Mac's own port 5900, so we give it 5901.
 Listens on 127.0.0.1 only (not reachable from the network). No sudo needed.
 
-Start:  python3 -I ~/Desktop/bss-kit/localhost-relay.py &      (logs to ~/Desktop/bss-kit/localhost-relay.log)
-Stop:   kill $(cat ~/Desktop/bss-kit/localhost-relay.pid)
+Start:  python3 -I 05-localhost-vnc-relay.py &      (logs to localhost-relay.log next to this script)
+Stop:   kill $(cat localhost-relay.pid)          (run from this script's folder)
 """
 import os, socket, threading, time
 

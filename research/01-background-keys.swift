@@ -1,6 +1,7 @@
-// Test C: can Roblox be controlled and captured while it is NOT the front window?
+// Can Roblox be controlled and captured while it is NOT the front window?
+// (docs/RESEARCH.md, sections 2 and 3)
 //
-// Run:   swift test-c-background-input.swift
+// Run:   swift 01-background-keys.swift
 // Needs: Xcode command line tools (xcode-select --install),
 //        Terminal allowed under System Settings > Privacy & Security > Accessibility
 //        and > Screen & System Audio Recording.
@@ -56,7 +57,7 @@ if let win = robloxWindows.max(by: {
     let b = $1[kCGWindowBounds as String] as? [String: CGFloat] ?? [:]
     return (a["Width"] ?? 0) * (a["Height"] ?? 0) < (b["Width"] ?? 0) * (b["Height"] ?? 0)
 }), let id = win[kCGWindowNumber as String] as? Int {
-    let out = FileManager.default.currentDirectoryPath + "/test-c-roblox-capture.png"
+    let out = FileManager.default.currentDirectoryPath + "/roblox-capture.png"
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
     p.arguments = ["-x", "-o", "-l", String(id), out]

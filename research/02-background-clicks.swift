@@ -1,5 +1,6 @@
-// Test C2: window-targeted background mouse clicks to Roblox.
-// Usage: test-c2 <variant>   variant = info | A | B | C | P (activation primer + best) | walkS <ms> | walkW <ms>
+// Window-targeted background mouse clicks to Roblox (docs/RESEARCH.md, section 4).
+// Build: swiftc -O 02-background-clicks.swift -o background-clicks
+// Usage: ./background-clicks <variant>   variant = info | A | B | C | P (activation primer + best) | walkS <ms> | walkW <ms>
 // Prints cursor position before/after so we can confirm the real cursor never moves.
 import Cocoa
 
