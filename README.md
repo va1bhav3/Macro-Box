@@ -35,10 +35,10 @@ The worked example throughout is **Bee Swarm Simulator** (Roblox) with **Revolut
 
 ### Download (easiest)
 
-1. Grab **MacroBox-x.y.z.zip** from the [latest release](https://github.com/va1bhav3/Macro-Box/releases/latest) and unzip it.
+1. From the [latest release](https://github.com/va1bhav3/Macro-Box/releases/latest), download the **MacroBox** zip (for example `MacroBox-0.1.0.zip`) and unzip it.
 2. Move **MacroBox.app** to Applications and open it.
 3. MacroBox isn't notarized (that needs a paid Apple Developer account), so macOS blocks the first launch. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. (Or in Terminal: `xattr -dr com.apple.quarantine /Applications/MacroBox.app`.)
-4. Want the command-line tool too? Unzip **macrobox-cli-x.y.z.zip**, put `macrobox` in `~/.local/bin` and run `xattr -d com.apple.quarantine ~/.local/bin/macrobox`.
+4. Want the command-line tool too? Unzip the **macrobox-cli** zip from the same release, put `macrobox` in `~/.local/bin` and run `xattr -d com.apple.quarantine ~/.local/bin/macrobox`.
 
 ### Build from source
 
